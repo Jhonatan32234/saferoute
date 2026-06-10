@@ -1,0 +1,28 @@
+name: saferoute
+description: "SafeRoute - Sistema inteligente de prevención de accidentes viales"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  permission_handler: ^11.3.1
+  flutter_secure_storage: ^9.0.0
+  cupertino_icons: ^1.0.8
+  http: ^1.1.0
+  firebase_core: ^3.10.0
+  firebase_messaging: ^15.2.0
+  provider: ^6.1.1
+  google_fonts: ^6.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
