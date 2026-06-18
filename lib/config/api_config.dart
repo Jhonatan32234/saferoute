@@ -1,5 +1,5 @@
 class ApiConfig {
-  static const String baseUrl = 'https://74d7-177-231-70-90.ngrok-free.app'; // Para emulador Android
+  static const String baseUrl = 'https://b77a-187-244-112-178.ngrok-free.app'; // Para emulador Android
 
   static const String authRegister = '/api/auth/register';
   static const String authLogin = '/api/auth/login';

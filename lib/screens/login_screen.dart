@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:saferoute/services/usb_debug_service.dart';
 import '../config/theme.dart';
 import '../services/auth_service.dart';
 import '../services/fcm_service.dart';
@@ -74,40 +75,44 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     setState(() => _isChecking = true);
 
-    try {
-      // Pedir permisos de ubicación explícitamente
-      var status = await Permission.location.status;
-      if (!status.isGranted) {
-        status = await Permission.location.request();
-      }
+    // 🆕 1. Verificar Depuración USB PRIMERO
+    final isUSBDebug = await USBDebugService().isUSBDebuggingEnabled();
 
-      if (status.isGranted) {
+    if (isUSBDebug) {
+      setState(() {
+        _isFakeGpsDetected = true;
+        _culpableInfo = "Depuración USB activada - Riesgo de interceptación de datos";
+        _isChecking = false;
+      });
+      return;
+    }
+
+    // 2. Verificar Fake GPS (existente)
+    var status = await Permission.location.status;
+    if (status.isDenied) status = await Permission.location.request();
+
+    if (status.isGranted) {
+      try {
         final String res = await platform.invokeMethod('checkFakeGPS');
-        if (mounted) {
-          setState(() {
-            _isFakeGpsDetected = res != "CLEAN";
-            _culpableInfo = res;
-            _isChecking = false;
-            if (!_isFakeGpsDetected) _resetInactivity();
-          });
-        }
-      } else {
-        if (mounted) {
-          setState(() {
-            _isFakeGpsDetected = true;
-            _culpableInfo = "Se requieren permisos de ubicación para continuar";
-            _isChecking = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
+        setState(() {
+          _isFakeGpsDetected = res != "CLEAN";
+          _culpableInfo = res;
+          _isChecking = false;
+          if (!_isFakeGpsDetected) _resetInactivity();
+        });
+      } catch (e) {
         setState(() {
           _isFakeGpsDetected = true;
           _culpableInfo = "Error de auditoría: ${e.toString()}";
           _isChecking = false;
         });
       }
+    } else {
+      setState(() {
+        _isFakeGpsDetected = true;
+        _culpableInfo = "Se requieren permisos de ubicación";
+        _isChecking = false;
+      });
     }
   }
 

@@ -1,5 +1,6 @@
 package com.jmj.saferoute
 
+import android.provider.Settings
 import android.view.WindowManager
 import android.os.Bundle
 import android.content.Context
@@ -11,7 +12,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity: FlutterActivity() {
-    private val CHANNEL = "com.example.seguridad/gps"
+    private val GPS_CHANNEL = "com.example.seguridad/gps"
+    private val USB_DEBUG_CHANNEL = "com.example.seguridad/usb_debug"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,7 +24,8 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+        // Canal para detección de Fake GPS
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, GPS_CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "checkFakeGPS") {
                 checkMockLocationLive { isMock, infoCulpable ->
                     if (isMock) {
@@ -35,8 +38,34 @@ class MainActivity: FlutterActivity() {
                 result.notImplemented()
             }
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, USB_DEBUG_CHANNEL).setMethodCallHandler { call, result ->
+            if (call.method == "checkUSBDebugging") {
+                val isUSBDebuggingEnabled = isUSBDebuggingEnabled()
+                result.success(isUSBDebuggingEnabled)
+            } else {
+                result.notImplemented()
+            }
+        }
     }
 
+
+    private fun isUSBDebuggingEnabled(): Boolean {
+        return try {
+            val adbEnabled = Settings.Global.getInt(
+                contentResolver,
+                Settings.Global.ADB_ENABLED,
+                0
+            )
+
+            adbEnabled == 1
+        } catch (e: Exception) {
+            // Si hay error al leer la configuración, asumimos inseguro
+            true
+        }
+    }
+
+    // Método existente para detección de Fake GPS
     private fun checkMockLocationLive(callback: (Boolean, String) -> Unit) {
         val locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
